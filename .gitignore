@@ -3,3 +3,6 @@
 /.idea
 /resources/data/v4/*.npz
 .DS_Store
+__pycache__/
+*.pyc
+logs/
