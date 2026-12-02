@@ -35,13 +35,18 @@ class ClassifyService(object):
         paragraph_list, found_word_list = self.searchService.searchRelevant(text, folder)
         self.log.debug('Number of relevant paragraphs %s', len(paragraph_list))
         if len(paragraph_list) == 0:
-            return {'relevant': False};
+            return {'relevant': False, 'result': []}
         else:
-            joined_paragraph_list = ' '.join(str(x) for x in paragraph_list)
             # Vectorize
-            texts_vectorized = self.vectorizeData.encoding_from_file(version, [joined_paragraph_list])
+            X = self.vectorizeData.encoding_from_file(version, paragraph_list)  # sin join
             # Predict
-            result = self.nnModel.predict(version, texts_vectorized);
-            self.log.debug('Class prediction result : %s', result[0][0])
-            return {'relevant': True,
-                    'result': float(result[0][0])};
+            scores = self.nnModel.predict(version, X).ravel()
+            self.log.debug(scores)
+
+            return {
+                'relevant': True,
+                'result': [
+                    {'index': i, 'text': p, 'score': float(s)}
+                    for i, (p, s) in enumerate(zip(paragraph_list, scores))
+                ]
+            }
