@@ -34,8 +34,7 @@ import sys
 
 def set_up_logging():
     file_path = sys.modules[__name__].__file__
-    project_path = os.path.dirname(os.path.dirname(os.path.dirname(file_path)))
-    log_location = project_path + '/logs/'
+    log_location = './logs/'
     if not os.path.exists(log_location):
         os.makedirs(log_location)
 

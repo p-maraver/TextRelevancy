@@ -38,6 +38,8 @@ class NNModel(object):
         model2predict = models.load_model(file)
         # predict class
         result = model2predict.predict(test)
+        self.log.debug(model2predict.output_shape)  # (None, 1) o (None, 2)?
+        self.log.debug(result[0])
         return result
 
 

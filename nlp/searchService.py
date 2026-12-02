@@ -18,6 +18,8 @@
 
 import glob
 import os
+import re
+
 import numpy
 import spacy
 
@@ -27,6 +29,8 @@ class SearchService(object):
     nlp = spacy.load("en_core_web_sm")
     nlp.Defaults.stop_words.add("-")
     nlp.Defaults.stop_words.add("-pron-")  # pronoms
+    sent_nlp = spacy.blank("en")
+    sent_nlp.add_pipe(sent_nlp.create_pipe("sentencizer"))
     log = set_up_logging()
 
     def searchRelevant(self, text, folder):
@@ -39,9 +43,19 @@ class SearchService(object):
             word_np_list = numpy.loadtxt(file, comments="#", delimiter="\n", unpack=False, dtype='str')
             word_dict[os.path.basename(file)] = list(word_np_list)
 
-        relevant_text, found_word_list = self.tokenize(text, word_dict)
+        chunks = [c for p in text for c in self.chunk(p)]
+        relevant_text, found_word_list = self.tokenize(chunks, word_dict)
         self.log.debug('Terms found in text %s', found_word_list)
         return relevant_text, found_word_list
+
+    def chunk(self, text):
+        return [s.text for s in self.sent_nlp(self.clean(text)).sents]
+
+    @staticmethod
+    def clean(text):
+        text = re.sub(r'\.([A-Z])', r'. \1', text)
+        text = re.sub(r'\)([a-z])', r') \1', text)
+        return re.sub(r'\s+', ' ', text).strip()
 
     def tokenize(self, text, word_dict):
         found_word_dict = dict()
@@ -67,7 +81,7 @@ class SearchService(object):
                     relevant_text.append(paragraph)
                     save_paragraph = False
             except Exception as e:
-                self.log.error('Error extracting relevant data from following paragraph %s', paragraph)
+                self.log.exception('Error extracting relevant data from chunk: %s', paragraph[:200])
         for key, value_list in word_dict.items():
             found_word_dict[key] = list(found_word_dict[key])
         return relevant_text, found_word_dict
